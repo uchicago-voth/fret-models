@@ -1,0 +1,48 @@
+# Lammps Input File Created for CG runs
+
+variable        output_freq string 10
+
+units           real
+atom_style      full
+
+dielectric      5
+pair_style      lj/cut/coul/debye 0.125 30.0 30.0
+bond_style      hybrid harmonic morse table spline 200000
+angle_style     hybrid harmonic table spline 200000
+dihedral_style  none
+improper_style  none
+
+#boundary        s s s 
+boundary        p p p
+read_data       min.data
+#include         lammpsbondcoeff.dat
+include         pc.data
+#read_restart       ${input}.restart1.iter1
+
+velocity all create 300.0 SEED1 rot yes dist gaussian
+
+neighbor        120.0 bin
+neigh_modify    every 5 delay 0 check no
+
+thermo_style    custom step temp etotal pe ecoul evdwl ebond eangle lx ly lz press
+thermo          100000
+
+restart     5000000  restart1.iter1 restart2.iter1
+
+minimize 1e-12 1.0e-10 1000 10000
+
+#dump            2 all atom 10000 iter1.lammpstrj x y z
+dump            2 all xtc 500000 traj.xtc
+dump_modify     2 sort id
+
+timestep 5.0
+fix cg_langevin all langevin 300.0 300.0 1000.0 SEED2
+fix cg_nve all nve
+
+fix 1 all momentum 1 linear 1 1 1 angular
+
+run 150000000
+write_data data.r2 nocoeff
+
+unfix cg_langevin
+unfix cg_nve
